@@ -1,0 +1,75 @@
+# S10 在线客服与工单系统 · 一键启动（双版本独立 profile / 独立 schema / 独立附件目录）
+# 用法：
+#   cp .env.example .env 并改掉 DB_PASSWORD / JWT_SECRET
+#   docker compose --profile vuln  up -d      # v1.0-vuln  访客端/坐席端 → http://localhost:8080/index.html  /agent.html
+#   docker compose --profile fixed up -d      # v1.1-fixed 访客端/坐席端 → http://localhost:8081/index.html  /agent.html
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: agtxx-s10-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      TZ: Asia/Shanghai
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci --default-time-zone=+08:00
+    ports:
+      - "${MYSQL_PORT:-13306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app-vuln:
+    profiles: ["vuln"]
+    build: ./backend
+    container_name: agtxx-s10-vuln
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: vuln
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: cs_vuln
+      SERVER_PORT: 8080
+      UPLOAD_DIR: /data/cs_vuln/upload
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    ports:
+      - "8080:8080"
+    volumes:
+      - vuln-upload:/data/cs_vuln/upload
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  app-fixed:
+    profiles: ["fixed"]
+    build: ./backend
+    container_name: agtxx-s10-fixed
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: fixed
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: cs_fixed
+      SERVER_PORT: 8081
+      UPLOAD_DIR: /data/cs_fixed/upload
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    ports:
+      - "8081:8081"
+    volumes:
+      - fixed-upload:/data/cs_fixed/upload
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+  vuln-upload:
+  fixed-upload:

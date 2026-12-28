@@ -1,0 +1,34 @@
+# 课程《DidaSx》03-脚手架/.gitignore 基线 + S10 个人仓库补充
+# 禁止提交：.env、证书私钥、口令、构建产物、真实个人信息、靶组数据
+
+# 环境变量与密钥
+.env
+.env.local
+.env.*.local
+certs/
+*.key
+*.pem
+*.p12
+*.jks
+
+# 构建产物
+**/target/
+node_modules/
+dist/
+backend/src/main/resources/static/
+
+# IDE / 系统
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 运行产物与日志
+*.log
+upload-vuln/
+upload-fixed/
+start_s10.bat
+
+# 交付压缩包与重复目录（源码仓库只放源文件；提交包单独分发）
+*.zip
+D5-提交/
