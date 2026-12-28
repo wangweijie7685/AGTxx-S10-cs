@@ -1,0 +1,17 @@
+# v1.1-fixed：六个漏洞全部按根因修复（FixSwitch 全 true）
+# 默认端口 8081、库 cs_fixed、附件目录 ./upload-fixed（均可被环境变量 SERVER_PORT/DB_NAME/UPLOAD_DIR 覆盖）
+server:
+  port: ${SERVER_PORT:8081}
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:cs_fixed}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
+security:
+  fix:
+    v1: true
+    v2: true
+    v3: true
+    v4: true
+    v5: true
+    v6: true
+app:
+  upload-dir: ${UPLOAD_DIR:./upload-fixed}

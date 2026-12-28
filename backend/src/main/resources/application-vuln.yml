@@ -1,0 +1,17 @@
+# v1.0-vuln：六个预留漏洞全部开启（FixSwitch 全 false）
+# 默认端口 8080、库 cs_vuln、附件目录 ./upload-vuln（均可被环境变量 SERVER_PORT/DB_NAME/UPLOAD_DIR 覆盖）
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:cs_vuln}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&characterEncoding=utf8
+security:
+  fix:
+    v1: false
+    v2: false
+    v3: false
+    v4: false
+    v5: false
+    v6: false
+app:
+  upload-dir: ${UPLOAD_DIR:./upload-vuln}
