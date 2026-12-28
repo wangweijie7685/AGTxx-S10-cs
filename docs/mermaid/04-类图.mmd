@@ -1,0 +1,31 @@
+classDiagram
+  class JwtAuthFilter { +doFilterInternal() }
+  class JwtService { +issue() +parse() }
+  class AuthContext { +current() }
+  class FixSwitch { +on(code) }
+  class GuestService { +issueToken() +resolveSessionId() }
+  class AuthChannelInterceptor { +preSend() -authorizeSubscribe() -authorizeSend() }
+  class WsPrincipal { +getName() +getRole() }
+  class SessionController { +sessions() +history() +assign() +close() +rate() }
+  class SessionService { +isParticipant() +claim() +toTicket() +history() +rate() }
+  class TicketService { +updateStatus() }
+  class ChatController { +send() }
+  class ChatService { +append() +sanitizeHtml() }
+  class AttachmentService { +upload() +magicMatches() }
+  class AuditService { +log() +logWithTrace() +recent() }
+  JwtAuthFilter --> JwtService
+  JwtAuthFilter --> AuthContext
+  AuthChannelInterceptor --> WsPrincipal
+  SessionController --> SessionService
+  SessionService --> ChatService : append()
+  ChatController --> ChatService
+  SessionService --> TicketService
+  AttachmentService --> SessionService : canAccess()
+  AuthChannelInterceptor ..> FixSwitch : V1/V2
+  SessionService ..> FixSwitch : V5
+  GuestService ..> FixSwitch : V6
+  ChatService ..> FixSwitch : V3
+  AttachmentService ..> FixSwitch : V4
+  SessionService ..> AuditService : log()
+  ChatController ..> AuditService : logWithTrace()
+  AuthChannelInterceptor ..> SessionService : isParticipant()

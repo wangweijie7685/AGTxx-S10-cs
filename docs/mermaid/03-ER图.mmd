@@ -1,0 +1,16 @@
+erDiagram
+  SYS_USER ||--o{ CHAT_SESSION : customer_id
+  SYS_USER ||--o{ CHAT_PARTICIPANT : party_id
+  SYS_USER ||--o{ TICKET : assignee_id
+  CHAT_SESSION ||--o{ CHAT_PARTICIPANT : has
+  CHAT_SESSION ||--o{ CHAT_MESSAGE : has
+  CHAT_SESSION ||--o{ GUEST_TOKEN : issues
+  CHAT_SESSION ||--o{ ATTACHMENT : has
+  CHAT_SESSION ||--o{ TICKET : converts
+  CHAT_SESSION ||--o| SATISFACTION : rated_by
+  CS_AUDIT {
+    bigint id
+    varchar trace_id
+    varchar actor
+    varchar action
+  }

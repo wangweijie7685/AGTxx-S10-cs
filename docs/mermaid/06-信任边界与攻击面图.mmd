@@ -1,0 +1,25 @@
+flowchart LR
+  subgraph U[外部不可信输入]
+    U1[HTTP 请求 / JWT / token 参数]
+    U2[STOMP 帧 CONNECT / SUBSCRIBE / SEND + JSON 帧体]
+    U3[攻击面 V1-V6]
+  end
+  subgraph B1[信任边界 1 入口校验]
+    F1[JwtAuthFilter + SecurityConfig<br/>JwtService 验签<br/>UNAUTHORIZED → ERROR 帧]
+  end
+  subgraph B2[信任边界 2 业务授权]
+    F2[AuthChannelInterceptor preSend<br/>isParticipant / canAccess<br/>sanitizeHtml + 附件五件套<br/>fix.on V1..V6]
+  end
+  subgraph T[可信域]
+    S[Service 业务层]
+    D[(MySQL cs_vuln/cs_fixed)]
+    FS[(附件目录 upload-*)]
+    AUD[(cs_audit traceId)]
+  end
+  U1 -->|V5/V6| F1
+  U2 -->|V1/V2/V3| F1
+  U3 -.攻击尝试.-> F2
+  F1 --> F2 --> S
+  F2 -->|V4| FS
+  S --> D
+  S --> AUD

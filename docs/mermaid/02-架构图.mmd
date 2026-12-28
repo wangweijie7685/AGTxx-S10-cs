@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph EXT[客户端 不可信区]
+    B[浏览器 访客端 / 坐席工作台]
+  end
+  subgraph EDGE[接入层]
+    N[Nginx /api 与 /ws 反代]
+  end
+  subgraph APP[应用层 Spring Boot 3.3.5 单实例]
+    BE[Security + FixSwitch]
+    REST[REST 通道 6 Controller]
+    WS[STOMP 通道 /ws + AuthChannelInterceptor]
+    BRK[SimpleBroker /topic/session/id]
+  end
+  subgraph DATA[数据层]
+    DB[(MySQL cs_vuln / cs_fixed 9 表)]
+    FS[(附件目录 upload-*)]
+    AUD[(cs_audit traceId)]
+  end
+  B -->|HTTPS| N
+  N -->|反代| BE
+  BE --> REST
+  BE -->|ChannelInterceptor| WS
+  WS --> BRK
+  BE --> DB
+  BE --> FS
+  BE --> AUD

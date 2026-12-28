@@ -1,0 +1,23 @@
+sequenceDiagram
+  participant G as 访客端
+  participant A as 坐席端
+  participant I as STOMP拦截器
+  participant C as ChatController
+  participant S as ChatService
+  participant D as MySQL
+  participant B as Broker
+  G->>I: CONNECT Authorization: 访客 token
+  I->>I: resolveSessionId → WsPrincipal(G:1004)
+  G->>I: SUBSCRIBE /topic/session/1004
+  I->>I: isParticipant? 是 → 放行 (vuln 跳过 V1)
+  A->>I: CONNECT Bearer JWT → U:3
+  A->>I: SEND /app/chat.send
+  I->>I: senderId/role 一致? 否则 ERROR (V2)
+  I->>C: @MessageMapping 投递
+  C->>S: append(...)
+  S->>D: MAX(seq)+1 → INSERT seq=1
+  S->>D: UPDATE status=ACTIVE
+  C->>B: convertAndSend /topic/session/1004
+  B-->>G: MESSAGE seq=1
+  B-->>A: MESSAGE seq=1
+  C->>D: INSERT cs_audit trace_id=ws-xxxx
