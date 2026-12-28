@@ -1,0 +1,100 @@
+========================================================================
+ S10 在线客服与工单系统（实时通信 / STOMP）  D6–D10 阶段二提交包
+ 项目代号：AGTxx        封包日期：2026-12-26
+========================================================================
+
+【一、这包比 D5 多了什么（一句话）】
+
+  D5：四文档 + 双版本后端骨架 + 配音视频（前端没有）。
+  这一包：双端页面能点（访客 H5 / 坐席-主管工作台）、任务书 P0-1~11 与 §5.4
+  安全基线 S1~S5 已实现项全部补齐并实测、V1~V6 六洞给出修复报告与攻击复现记录、
+  61 个官方账号种子 + 213 会话/4052 消息/31 工单 落库、答辩 PPT。
+  详细清单与逐条证据见包根目录 D6-D10-交付说明.md。
+
+【二、包内有什么（与仓库目录同构，直接 cd 进去就能跑）】
+
+  S10-D6-D10-提交/
+  ├─ 先看我.txt                 ← 本文件
+  ├─ D6-D10-交付说明.md         ← 交付清单 / 怎么起 / 实测数字 / 缺口 / 账号 / 踩坑（先看这个）
+  ├─ docker-compose.yml mysql 服务 + app-vuln(:8080) / app-fixed(:8081) 两个 profile
+  ├─ .env.example .dockerignore docker/mysql-init.sql
+  ├─ backend/                   Spring Boot 3.3.5 全部源码 + 已打好包的 target/agtxx-cs-1.0.0.jar（38.6MB）
+  │                             src/main/resources/static/ 是前端构建产物，已打进 jar，只起 jar 就有页面
+  ├─ frontend/                  Vue3 + Vite + Element Plus + @stomp/stompjs 源码（不含 node_modules）
+  ├─ scripts/                   test_baseline.py(25) / ui_check.py(13) / demo_capture.py(V1~V6) /
+  │                             test_extra.py(25) / gen_seed_v3.py / stomp_client.py
+  ├─ docs/                      01~04 四文档、vuln-design(D5封存稿)、
+  │                             fix-report(修复报告)、attack-record(攻击记录)、
+  │                             security-checklist(S1~S5 核查表)、target-brief(靶标说明)、
+  │                             ai-usage(AI使用说明)、现场演示-手把手，以及 img/ drawio/ mermaid/ 6张图
+  ├─ report/                    AGTxx-S10-阶段二答辩PPT.pptx(10页) + D5 配音视频 + D5 docx
+  └─ 实测记录/                  capture_s10*.json 四份结果 + shots/ 六张页面截图
+
+【三、怎么起（本机实测走的就是这条路，约 1 分钟）】
+
+  前置：JDK 17+、MySQL 5.7/8.0 已启动；没有两库就先建：
+    CREATE DATABASE IF NOT EXISTS cs_vuln  DEFAULT CHARACTER SET utf8mb4;
+    CREATE DATABASE IF NOT EXISTS cs_fixed DEFAULT CHARACTER SET utf8mb4;
+
+  A 窗口（漏洞版 :8080，本机端口被占时把 SERVER_PORT 换成 18085）——
+    cd backend
+    SERVER_PORT=8080 DB_HOST=127.0.0.1 DB_PORT=3306 DB_USER=root DB_PASSWORD=123456 \
+      DB_NAME=cs_vuln UPLOAD_DIR=./upload-vuln \
+      JWT_SECRET=agtxx-s10-demo-secret-key-2026-at-least-32-bytes \
+      java -jar target/agtxx-cs-1.0.0.jar --spring.profiles.active=vuln
+
+  B 窗口（修复版 :8081，同上换 18085→18086）
+    SERVER_PORT=8081 ... DB_NAME=cs_fixed UPLOAD_DIR=./upload-fixed ... --spring.profiles.active=fixed
+
+  注意：本机系统环境变量里有 DB_PORT=3307 / DB_PASSWORD=disk1234 / DB_NAME=disk（别的项目留的），
+        Spring 会优先读环境变量，所以上面这几个 DB_* 必须显式写出来，否则报 Access denied。
+
+  自检：
+    curl -s http://127.0.0.1:8080/actuator/health   -> {"status":"UP"}
+    curl -s http://127.0.0.1:8080/api/meta          -> profile=vuln，六个 fix 全 false
+    curl -s http://127.0.0.1:8081/api/meta          -> profile=fixed，六个 fix 全 true
+  页面：
+    http://127.0.0.1:8080/index.html   访客端（匿名进线 / 聊天 / 传附件 / 评价）
+    http://127.0.0.1:8080/agent.html   坐席端 + 主管端（登录 / 队列 / 抢单 / 转工单 / 关单 / 审计日志）
+
+  Docker 版（按任务书 §4.4 写好，但本机 Docker 守护进程起不来，未现场起过容器，照实说）：
+    cp .env.example .env   # 改 DB_PASSWORD / JWT_SECRET
+    docker compose --profile vuln  up -d
+    docker compose --profile fixed up -d
+
+【四、9 分钟怎么讲（答辩动线，对着 10 页 PPT 讲）】
+
+  0:00-1:30  PPT 1-2：题目与阶段路线，D5 交了什么、这一包补了什么。
+  1:30-3:00  PPT 3-4：一条业务闭环（进线→接单→聊天→转工单→流转→关单→评价），
+             以及 vuln/fixed 同源、差异只在 FixSwitch 的 6 个开关。
+  3:00-5:00  PPT 5-6：六个洞总览 + 每洞的「根因-修复点-同类排查-回归证据」四要素，
+             现场翻 docs/fix-report.md 对应行号；原始帧见 docs/attack-record.md。
+  5:00-7:00  PPT 7：阶段二补齐的基线（限流 10条/10s、21 个订阅拒绝、心跳 30s、
+             分页 afterSeq、5000 上限、4000 截断、24h 满意度、附件 5 件套、审计 4 类）。
+  7:00-8:30  现场跑或看截图：实测 25/25（基线）+ 25/25（边界）+ 13/13（Playwright 双端）
+             + V1~V6 双版本 12 项全绿；六张截图在 实测记录/shots/。
+  8:30-9:00  PPT 8-9：取舍与缺口（照第 6 节说，别圆）、AI 使用说明。
+
+【五、必须坦白说的（老师一问就照实答，都写在 D6-D10-交付说明.md 第 6 节）】
+
+  1) 未做：S1-2 登录失败 5 次锁 15 分钟；S1-4 注销 token 黑名单（仅前端清 token 断 WS）；
+     S1-3 只有 8 小时 JWT、无 refresh 接口。
+  2) P1 六项全未做（技能组路由数据已落库但规则未接 / 主管实时看板 / 快捷回复知识库 /
+     模板化摘要 / 攻击报告页 / 全文检索）。
+  3) 压测没做满：做了 2 席并发抢单、速率与订阅边界；未做 500 并发消息、10 并发接单压测。
+  4) Docker Compose 未在本机实跑（守护进程不可用），实测用「MySQL + 双 jar」等价方式。
+  5) 没有 SockJS 降级，只有原生 WebSocket + STOMP 1.2。
+  6) V3 存储型 XSS 的页面弹窗是手动确认的，自动化断言在接口/帧层（capture_s10.json 的 v3_xss_frame）。
+  7) vuln-design.md 是 D5 封存稿，行号是当时时点的；新行号一律以 docs/fix-report.md 为准。
+
+【六、账号（61 个官方种子，V3 自动灌）】
+
+  admin1                      ADMIN       口令 Admin@123
+  sup1, sup2                  SUPERVISOR  口令 Test@123
+  agent01 ~ agent18           AGENT       口令 Test@123
+      agent01-06 = PRE_SALE，agent07-12 = AFTER_SALE，agent13-18 = TECH
+  cust01 ~ cust40             CUSTOMER    口令 Test@123
+
+  fixed 库被脚本跑脏了（1001 CLOSED、1003 被 agent01 抢走等）要干净复现：
+    DROP DATABASE cs_fixed; CREATE DATABASE cs_fixed;  再起 fixed 实例（Flyway 自动重灌 V1~V3）。
+========================================================================
